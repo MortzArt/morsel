@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "speed": {
+      "type": "enum",
+      "label": "Keying speed",
+      "description": "How long to hold Start for a dash, and how long a pause ends a letter.",
+      "default": "normal",
+      "options": [
+        { "value": "slow", "label": "Slow (dash: hold 0.4 s)" },
+        { "value": "normal", "label": "Normal (0.3 s)" },
+        { "value": "fast", "label": "Fast (0.2 s)" }
+      ]
+    },
+    "guide": {
+      "type": "enum",
+      "label": "Show the code",
+      "description": "Show the dots and dashes of the letter to key.",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "While learning" },
+        { "value": "always", "label": "Always" },
+        { "value": "never", "label": "Never" }
+      ]
+    },
+    "sound": { "type": "boolean", "label": "Sound", "description": "The key's tone, the hints and the effects.", "default": true },
+    "unlock": { "type": "boolean", "label": "All levels unlocked", "description": "Let the wheel choose any of the ten levels.", "default": false }
+  }
+}
