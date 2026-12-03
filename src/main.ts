@@ -47,12 +47,24 @@ const T = {
   hintUnit: 140,
 };
 
+// --------------------------------------------------------------------------------------------------------- paces
+
+/**
+ * Level 10 speeds up: every PACE_WORDS clean words in a row, one step faster; a word that isn't clean, one step back,
+ * never below the speed of the settings. The steps past Fast use Fast's animation (the hold and the fuse): the JS clock
+ * judges every mark, so the animation is only a guide.
+ */
+const PACES: Speed[] = [SPEEDS.slow!, SPEEDS.normal!, SPEEDS.fast!, { key: "f", unit: 80, dash: 160, gap: 480 }, { key: "f", unit: 65, dash: 130, gap: 400 }];
+const PACE_WORDS = 10;
+const T_SPEEDUP = 2000;
+
 // --------------------------------------------------------------------------------------------------------- saved
 
-type Save = { v: 1; level: number; max: number; clean: number[]; known: string; streak: number; best: number; words: number };
+/** `pace`: the speed step earned on level 10, an index into PACES (0 = the speed of the settings). */
+type Save = { v: 1; level: number; max: number; clean: number[]; known: string; streak: number; best: number; words: number; pace: number };
 
 function loadSave(): Save {
-  const fresh: Save = { v: 1, level: 1, max: 1, clean: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], known: "0".repeat(26), streak: 0, best: 0, words: 0 };
+  const fresh: Save = { v: 1, level: 1, max: 1, clean: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], known: "0".repeat(26), streak: 0, best: 0, words: 0, pace: 0 };
   try {
     const raw = localStorage.getItem("morsel");
     if (!raw) return fresh;
@@ -68,6 +80,7 @@ function loadSave(): Save {
       streak: num(s.streak, 0, 1e6, 0),
       best: num(s.best, 0, 1e6, 0),
       words: num(s.words, 0, 1e9, 0),
+      pace: num(s.pace, 0, PACES.length - 1, 0),
     };
   } catch {
     return fresh;
@@ -76,7 +89,7 @@ function loadSave(): Save {
 
 // --------------------------------------------------------------------------------------------------------- state
 
-type Mode = "title" | "card" | "play" | "levelup";
+type Mode = "title" | "card" | "play" | "levelup" | "speedup";
 type Phase = "ready" | "hold" | "gap" | "bad" | "hint" | "cheer";
 
 const save = loadSave();
@@ -101,10 +114,11 @@ let badMarks = { marks: "", wrongAt: -1 };
 /** HINT: the index of the mark that is sounding, -1 between marks. */
 let hintMark = -1;
 let levelUpPending = false;
+let speedUpPending = false;
 let bag: string[] = [];
 
 /** The animation: its section, and a count that makes every new section a new element id. */
-let anim = { section: "idle", loop: true, n: 0 };
+let anim = { section: "idle", loop: true, n: 0, path: "animations/morsel.anim" };
 
 let startDown = false;
 let pressAt = 0;
@@ -132,6 +146,13 @@ function setKnown(letter: string, k: number) {
 }
 const guideOn = () => settings.guide === "always" || helped[idx] === true || (settings.guide === "auto" && knownOf(word[idx] ?? "") < 2);
 const highest = () => (settings.unlock ? MIX_LEVEL : save.max);
+/** The step of the settings' speed among PACES. */
+const basePace = () => Math.max(0, PACES.indexOf(settings.speed));
+/** Level 10's step: what was earned, but never below the settings. */
+const pace = () => Math.max(basePace(), save.pace);
+/** The speed keying is judged at now. */
+const speed = (): Speed => (save.level >= MIX_LEVEL ? PACES[pace()]! : settings.speed);
+const paceName = (i: number) => `SPEED ${i + 1}`;
 
 // --------------------------------------------------------------------------------------------------------- sound
 
@@ -142,15 +163,32 @@ function queue(what: string, call: () => Promise<unknown>) {
 }
 /** The sidetone is playing: it's the only sound that is stopped. A stop with nothing playing fails. */
 let toneOn = false;
+/** When the bar started the sidetone (its play call answered). */
+let toneStartedAt = 0;
+/**
+ * The shortest sidetone. A play takes about 33 ms to start, so a quick tap stopped at once would sound for a few ms,
+ * or not at all: each tone lasts at least this long from the moment it really started.
+ */
+const MIN_TONE_MS = 90;
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
 function play(name: string) {
   if (!settings.sound) return;
-  toneOn = name === "key";
-  queue(`sound ${name}`, () => device.AudioPlay({ application_name: APP, path: `sounds/${name}.snd` }));
+  const tone = name === "key";
+  toneOn = tone;
+  queue(`sound ${name}`, async () => {
+    await device.AudioPlay({ application_name: APP, path: `sounds/${name}.snd` });
+    if (tone) toneStartedAt = Date.now();
+  });
 }
 function stopSound() {
   if (!toneOn) return;
   toneOn = false;
-  queue("stop", () => device.AudioStop());
+  queue("stop", async () => {
+    const wait = toneStartedAt + MIN_TONE_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    await device.AudioStop();
+  });
 }
 
 function persist() {
@@ -165,8 +203,17 @@ function persist() {
 
 // --------------------------------------------------------------------------------------------------------- drawing
 
+/**
+ * Morsel's colours follow the speed: morsel.anim is Normal's blue and has every section; morsel_p<i>.anim has the
+ * other speeds' colours, with only the sections of a word. The title and the level-up stay blue.
+ */
+function animPath(section: string): string {
+  const p = mode === "title" || section === "idle" || section === "levelup" ? 1 : save.level >= MIX_LEVEL ? pace() : basePace();
+  return p === 1 ? "animations/morsel.anim" : `animations/morsel_p${p}.anim`;
+}
+
 function setAnim(section: string, loop = false) {
-  anim = { section, loop, n: anim.n + 1 };
+  anim = { section, loop, n: anim.n + 1, path: animPath(section) };
 }
 
 /** Where mark i of a code starts: 6 px a slot, a dot one slot, a dash two. */
@@ -200,7 +247,8 @@ function marks(): Element[] {
 }
 
 function pips(level: number): Element[] {
-  const lit = level >= MIX_LEVEL ? Math.min(LEVEL_GOAL, save.streak) : save.clean[level - 1] ?? 0;
+  const toNext = save.streak % PACE_WORDS;
+  const lit = level < MIX_LEVEL ? save.clean[level - 1] ?? 0 : pace() >= PACES.length - 1 ? LEVEL_GOAL : Math.floor((toNext * LEVEL_GOAL) / PACE_WORDS);
   return PIP_YS.map((y, i) => rect(`p${i}`, PIP_X, y, 3, 2, i < lit ? C.pipOn : C.pipOff, { z_index: 1 }));
 }
 
@@ -219,8 +267,10 @@ function letters(): Element[] {
 const newLetters = (level: number) => (level >= MIX_LEVEL ? "" : LEVELS[level - 1]!.new);
 
 function front(): Element[] {
-  const a: Element = { id: `a${anim.n}`, type: "animation", path: "animations/morsel.anim", section: anim.section, loop: anim.loop, x: 0, y: 0, z_index: 2 };
+  const a: Element = { id: `a${anim.n}`, type: "animation", path: anim.path, section: anim.section, loop: anim.loop, x: 0, y: 0, z_index: 2 };
   if (mode === "levelup") return [a];
+  if (mode === "speedup")
+    return [a, text("t1", "FASTER", "bold", C.white, X, -2, { z_index: 1 }), text("t2", paceName(pace()), "tiny", C.keyed, X, 10, { z_index: 1 })];
   if (mode === "title")
     return [a, text("t1", "MORSEL", "bold", C.white, X, -2, { z_index: 1 }), text("t2", `LEVEL ${save.level}`, "tiny", C.keyed, X, 10, { z_index: 1 }), ...pips(save.level)];
   if (mode === "card") {
@@ -247,6 +297,13 @@ function back(): Element[] {
       t("b_t5", "TAP = DOT", "small", C.quiet, 62, 54),
       t("b_t6", "HOLD = DASH", "small", C.quiet, 62, 66),
     ];
+  if (mode === "speedup")
+    return [
+      pic("back_cheer"),
+      t("b_t1", "FASTER!", "bold", C.bright, 62, 12),
+      t("b_t2", `${paceName(pace())} OF ${PACES.length}`, "small", C.plain, 62, 30),
+      t("b_t3", `DASH: HOLD ${(speed().dash / 1000).toFixed(2)} S`, "small", C.bright, 62, 44),
+    ];
   if (mode === "levelup")
     return [
       pic("back_cheer"),
@@ -254,7 +311,7 @@ function back(): Element[] {
       t("b_t2", "NEW LETTERS", "small", C.plain, 62, 30),
       t("b_t3", level >= MIX_LEVEL ? "ALL 26" : newLetters(level).split("").join("  "), "bold", C.bright, 62, 42),
     ];
-  const out = [t("b_lv", `LEVEL ${level}`, "small", C.bright, 0, 0), chart(level)];
+  const out = [t("b_lv", level >= MIX_LEVEL ? `LEVEL ${level}  ${paceName(pace())}` : `LEVEL ${level}`, "small", C.bright, 0, 0), chart(level)];
   if (mode === "card") {
     out.push(t("b_st", level >= MIX_LEVEL ? "ALL LETTERS" : `NEW ${newLetters(level).split("").join(" ")}`, "small", C.plain, 136, 0, { align: "top_right" }));
     return out;
@@ -366,7 +423,7 @@ function press() {
   tooLong = false;
   play("key");
   phase = "hold";
-  setAnim(`hold_${settings.speed.key}${slotOf(c, typed.length)}`);
+  setAnim(`hold_${speed().key}${slotOf(c, typed.length)}`);
   render();
   holdTimer = setTimeout(() => {
     holdTimer = undefined;
@@ -404,7 +461,7 @@ function release() {
   }
   stopSound();
   const held = upAt - pressAt;
-  const m = held >= settings.speed.dash ? "-" : ".";
+  const m = held >= speed().dash ? "-" : ".";
   const c = code();
   if (m !== c[typed.length]) {
     miss(typed + m, typed.length);
@@ -422,13 +479,13 @@ function toGapOrReady() {
     return;
   }
   phase = "gap";
-  setAnim(`gap_${settings.speed.key}`);
+  setAnim(`gap_${speed().key}`);
   render();
   gapTimer = setTimeout(() => {
     gapTimer = undefined;
     if (typed === code()) letterRight();
     else miss(typed, -1);
-  }, settings.speed.gap);
+  }, speed().gap);
 }
 
 function letterRight() {
@@ -513,6 +570,12 @@ function wordDone() {
       levelUpPending = save.clean[level - 1] === LEVEL_GOAL;
     }
   } else save.streak = 0;
+  if (save.level >= MIX_LEVEL) {
+    if (clean && save.streak % PACE_WORDS === 0 && pace() < PACES.length - 1) {
+      save.pace = pace() + 1;
+      speedUpPending = true;
+    } else if (!clean && save.pace > basePace()) save.pace = pace() - 1;
+  }
   dirty = true;
   persist();
   play("word");
@@ -522,6 +585,7 @@ function wordDone() {
   stepTimer = setTimeout(() => {
     stepTimer = undefined;
     if (levelUpPending) levelUp();
+    else if (speedUpPending) speedUp();
     else newWord();
   }, T.cheer);
 }
@@ -543,6 +607,19 @@ function levelUp() {
   }, T.levelup);
 }
 
+function speedUp() {
+  speedUpPending = false;
+  console.log(`${APP}: ${paceName(pace())}`);
+  play("level");
+  mode = "speedup";
+  setAnim("sing", true);
+  render(LED_LEVEL);
+  stepTimer = setTimeout(() => {
+    stepTimer = undefined;
+    newWord();
+  }, T_SPEEDUP);
+}
+
 function toCard() {
   mode = "card";
   setAnim("ready", true);
@@ -560,7 +637,7 @@ function playCode() {
   hintMark = -1;
   setAnim("sing", true);
   render();
-  const unit = Math.max(T.hintUnit, settings.speed.unit);
+  const unit = Math.max(T.hintUnit, speed().unit);
   const c = code();
   let at = 200;
   for (let i = 0; i < c.length; i++) {
@@ -670,6 +747,7 @@ function main() {
         else hint();
       } else if (action === "long" && mode === "play" && phase !== "cheer") {
         save.streak = 0;
+        if (save.level >= MIX_LEVEL && save.pace > basePace()) save.pace = pace() - 1;
         dirty = true;
         newWord();
       }

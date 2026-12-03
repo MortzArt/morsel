@@ -5,7 +5,7 @@
     "speed": {
       "type": "enum",
       "label": "Keying speed",
-      "description": "How long to hold Start for a dash, and how long a pause ends a letter.",
+      "description": "How long to hold Start for a dash, and how long a pause ends a letter. Level 10 starts here and gets faster every 10 clean words in a row.",
       "default": "normal",
       "options": [
         { "value": "slow", "label": "Slow (dash: hold 0.4 s)" },

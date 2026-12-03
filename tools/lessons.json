@@ -674,5 +674,680 @@
    "ms": 2400,
    "loop": false
   }
+ ],
+ "paces": [
+  {
+   "pace": 0,
+   "name": "slow",
+   "key": "s",
+   "file": "animations/morsel_p0.anim",
+   "body": "#2EE6DCFF",
+   "shade": "#10B4D8FF",
+   "shine": "#C4FFF6FF",
+   "feet": "#FF9A1EFF",
+   "tongue": "#FF4D6AFF",
+   "sections": [
+    {
+     "name": "ready",
+     "first": 0,
+     "last": 74,
+     "frames": 75,
+     "ms": 3000,
+     "loop": true
+    },
+    {
+     "name": "hold_s0",
+     "first": 75,
+     "last": 124,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s1",
+     "first": 125,
+     "last": 174,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s2",
+     "first": 175,
+     "last": 224,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s3",
+     "first": 225,
+     "last": 274,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s4",
+     "first": 275,
+     "last": 324,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s5",
+     "first": 325,
+     "last": 374,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "gap_s",
+     "first": 375,
+     "last": 404,
+     "frames": 30,
+     "ms": 1200,
+     "loop": false
+    },
+    {
+     "name": "yum",
+     "first": 405,
+     "last": 420,
+     "frames": 16,
+     "ms": 640,
+     "loop": false
+    },
+    {
+     "name": "bad",
+     "first": 421,
+     "last": 438,
+     "frames": 18,
+     "ms": 720,
+     "loop": false
+    },
+    {
+     "name": "sing",
+     "first": 439,
+     "last": 462,
+     "frames": 24,
+     "ms": 960,
+     "loop": true
+    },
+    {
+     "name": "cheer",
+     "first": 463,
+     "last": 498,
+     "frames": 36,
+     "ms": 1440,
+     "loop": false
+    }
+   ]
+  },
+  {
+   "pace": 1,
+   "name": "normal",
+   "key": "n",
+   "file": "animations/morsel.anim",
+   "body": "#35B8FFFF",
+   "shade": "#1E78FFFF",
+   "shine": "#A8E8FFFF",
+   "feet": "#FF9A1EFF",
+   "tongue": "#FF4D6AFF",
+   "sections": [
+    {
+     "name": "idle",
+     "first": 0,
+     "last": 99,
+     "frames": 100,
+     "ms": 4000,
+     "loop": true
+    },
+    {
+     "name": "ready",
+     "first": 100,
+     "last": 174,
+     "frames": 75,
+     "ms": 3000,
+     "loop": true
+    },
+    {
+     "name": "hold_s0",
+     "first": 175,
+     "last": 224,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s1",
+     "first": 225,
+     "last": 274,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s2",
+     "first": 275,
+     "last": 324,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s3",
+     "first": 325,
+     "last": 374,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s4",
+     "first": 375,
+     "last": 424,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_s5",
+     "first": 425,
+     "last": 474,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_n0",
+     "first": 475,
+     "last": 524,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_n1",
+     "first": 525,
+     "last": 574,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_n2",
+     "first": 575,
+     "last": 624,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_n3",
+     "first": 625,
+     "last": 674,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_n4",
+     "first": 675,
+     "last": 724,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_n5",
+     "first": 725,
+     "last": 774,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f0",
+     "first": 775,
+     "last": 824,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f1",
+     "first": 825,
+     "last": 874,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f2",
+     "first": 875,
+     "last": 924,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f3",
+     "first": 925,
+     "last": 974,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f4",
+     "first": 975,
+     "last": 1024,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f5",
+     "first": 1025,
+     "last": 1074,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "gap_s",
+     "first": 1075,
+     "last": 1104,
+     "frames": 30,
+     "ms": 1200,
+     "loop": false
+    },
+    {
+     "name": "gap_n",
+     "first": 1105,
+     "last": 1126,
+     "frames": 22,
+     "ms": 880,
+     "loop": false
+    },
+    {
+     "name": "gap_f",
+     "first": 1127,
+     "last": 1141,
+     "frames": 15,
+     "ms": 600,
+     "loop": false
+    },
+    {
+     "name": "yum",
+     "first": 1142,
+     "last": 1157,
+     "frames": 16,
+     "ms": 640,
+     "loop": false
+    },
+    {
+     "name": "bad",
+     "first": 1158,
+     "last": 1175,
+     "frames": 18,
+     "ms": 720,
+     "loop": false
+    },
+    {
+     "name": "sing",
+     "first": 1176,
+     "last": 1199,
+     "frames": 24,
+     "ms": 960,
+     "loop": true
+    },
+    {
+     "name": "cheer",
+     "first": 1200,
+     "last": 1235,
+     "frames": 36,
+     "ms": 1440,
+     "loop": false
+    },
+    {
+     "name": "levelup",
+     "first": 1236,
+     "last": 1295,
+     "frames": 60,
+     "ms": 2400,
+     "loop": false
+    }
+   ]
+  },
+  {
+   "pace": 2,
+   "name": "fast",
+   "key": "f",
+   "file": "animations/morsel_p2.anim",
+   "body": "#A478FFFF",
+   "shade": "#6C40FFFF",
+   "shine": "#E0D0FFFF",
+   "feet": "#FF9A1EFF",
+   "tongue": "#FF4D6AFF",
+   "sections": [
+    {
+     "name": "ready",
+     "first": 0,
+     "last": 74,
+     "frames": 75,
+     "ms": 3000,
+     "loop": true
+    },
+    {
+     "name": "hold_f0",
+     "first": 75,
+     "last": 124,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f1",
+     "first": 125,
+     "last": 174,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f2",
+     "first": 175,
+     "last": 224,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f3",
+     "first": 225,
+     "last": 274,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f4",
+     "first": 275,
+     "last": 324,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f5",
+     "first": 325,
+     "last": 374,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "gap_f",
+     "first": 375,
+     "last": 389,
+     "frames": 15,
+     "ms": 600,
+     "loop": false
+    },
+    {
+     "name": "yum",
+     "first": 390,
+     "last": 405,
+     "frames": 16,
+     "ms": 640,
+     "loop": false
+    },
+    {
+     "name": "bad",
+     "first": 406,
+     "last": 423,
+     "frames": 18,
+     "ms": 720,
+     "loop": false
+    },
+    {
+     "name": "sing",
+     "first": 424,
+     "last": 447,
+     "frames": 24,
+     "ms": 960,
+     "loop": true
+    },
+    {
+     "name": "cheer",
+     "first": 448,
+     "last": 483,
+     "frames": 36,
+     "ms": 1440,
+     "loop": false
+    }
+   ]
+  },
+  {
+   "pace": 3,
+   "name": "faster",
+   "key": "f",
+   "file": "animations/morsel_p3.anim",
+   "body": "#FF5AE0FF",
+   "shade": "#C038F0FF",
+   "shine": "#FFD0F8FF",
+   "feet": "#FF9A1EFF",
+   "tongue": "#FFE27AFF",
+   "sections": [
+    {
+     "name": "ready",
+     "first": 0,
+     "last": 74,
+     "frames": 75,
+     "ms": 3000,
+     "loop": true
+    },
+    {
+     "name": "hold_f0",
+     "first": 75,
+     "last": 124,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f1",
+     "first": 125,
+     "last": 174,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f2",
+     "first": 175,
+     "last": 224,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f3",
+     "first": 225,
+     "last": 274,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f4",
+     "first": 275,
+     "last": 324,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f5",
+     "first": 325,
+     "last": 374,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "gap_f",
+     "first": 375,
+     "last": 389,
+     "frames": 15,
+     "ms": 600,
+     "loop": false
+    },
+    {
+     "name": "yum",
+     "first": 390,
+     "last": 405,
+     "frames": 16,
+     "ms": 640,
+     "loop": false
+    },
+    {
+     "name": "bad",
+     "first": 406,
+     "last": 423,
+     "frames": 18,
+     "ms": 720,
+     "loop": false
+    },
+    {
+     "name": "sing",
+     "first": 424,
+     "last": 447,
+     "frames": 24,
+     "ms": 960,
+     "loop": true
+    },
+    {
+     "name": "cheer",
+     "first": 448,
+     "last": 483,
+     "frames": 36,
+     "ms": 1440,
+     "loop": false
+    }
+   ]
+  },
+  {
+   "pace": 4,
+   "name": "fastest",
+   "key": "f",
+   "file": "animations/morsel_p4.anim",
+   "body": "#FFD83AFF",
+   "shade": "#FF9A1EFF",
+   "shine": "#FFF8C8FF",
+   "feet": "#FFFFFFFF",
+   "tongue": "#FF4D6AFF",
+   "sections": [
+    {
+     "name": "ready",
+     "first": 0,
+     "last": 74,
+     "frames": 75,
+     "ms": 3000,
+     "loop": true
+    },
+    {
+     "name": "hold_f0",
+     "first": 75,
+     "last": 124,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f1",
+     "first": 125,
+     "last": 174,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f2",
+     "first": 175,
+     "last": 224,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f3",
+     "first": 225,
+     "last": 274,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f4",
+     "first": 275,
+     "last": 324,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "hold_f5",
+     "first": 325,
+     "last": 374,
+     "frames": 50,
+     "ms": 2000,
+     "loop": false
+    },
+    {
+     "name": "gap_f",
+     "first": 375,
+     "last": 389,
+     "frames": 15,
+     "ms": 600,
+     "loop": false
+    },
+    {
+     "name": "yum",
+     "first": 390,
+     "last": 405,
+     "frames": 16,
+     "ms": 640,
+     "loop": false
+    },
+    {
+     "name": "bad",
+     "first": 406,
+     "last": 423,
+     "frames": 18,
+     "ms": 720,
+     "loop": false
+    },
+    {
+     "name": "sing",
+     "first": 424,
+     "last": 447,
+     "frames": 24,
+     "ms": 960,
+     "loop": true
+    },
+    {
+     "name": "cheer",
+     "first": 448,
+     "last": 483,
+     "frames": 36,
+     "ms": 1440,
+     "loop": false
+    }
+   ]
+  }
  ]
 }

@@ -4,6 +4,9 @@ Generates every animation and picture of the Morsel app, and the lesson data its
 read from disk and nothing is random: each pixel is computed here, so two runs give identical files.
 
     src/animations/morsel.anim   the mascot, the dash that forms under the word, the letter fuse, the celebrations
+    src/animations/morsel_p0.anim, morsel_p2.anim, morsel_p3.anim, morsel_p4.anim
+                                 the same mascot in the colors of the other paces (speed steps), with only the
+                                 sections a word needs: ready, the holds and the gap of its speed, yum, bad, sing, cheer
     src/images/back_chart_<n>.png  the Morse chart of level n for the back display, 136x66, gray + alpha (n = 1..10)
     src/images/back_title.png, back_cheer.png
                                  the mascot for the back display, 54x48, gray + alpha
@@ -43,6 +46,9 @@ Morsel stays in x 0..17 in every frame. What a section draws to the right of tha
   levelup   one-shot  the whole display: LEVEL UP is spelled letter by letter in gold, a shine runs over it, stars
 Every one-shot ends on ready's first frame, so the loop that follows starts without a jump. Morsel's body does not
 move in ready, hold and gap, so the code can cut between them on any frame.
+Morsel's color says how fast the key is: turquoise at pace 0 (slow), blue at 1 (normal, morsel.anim), violet at 2
+(fast), pink at 3 and yellow at 4. A pace's file is made from the blue frames by swapping five colors on the figure
+(body, shade, shine, feet, tongue); what is not Morsel is the same in every file, and so is the red of a wrong letter.
 The animation only uses fully opaque or fully transparent pixels and a small fixed set of colors: frames are stored
 as differences, and a color seen before costs one byte.
 """
@@ -252,6 +258,46 @@ GREEN = rgb("#4DFF88")  # right
 RED = rgb("#FF4040")  # wrong
 ROSE = rgb("#FF8A7A")  # the body when a letter was wrong
 PALETTE = {SKY, DEEP, PALE, WHITE, PINK, ORANGE, GLOW, AMBER, VIOLET, GREEN, RED, ROSE}
+
+# Morsel's colors at each pace, the speed step of the app: the faster, the hotter. Ice, water, electric, hot, gold:
+# the hues go round from turquoise to yellow the long way, past violet and pink, and never through the red of a
+# wrong letter or the green of a right one. Pace 1 is the blue Morsel of morsel.anim. The other paces have their own
+# file, morsel_p<pace>.anim, with the same frames and these five colors swapped on Morsel only: the marks, the fuse,
+# the crumbs, the tape, the sparkles, the lamp's light and the red of a wrong letter are the same at every pace.
+# `key` says which holds and gap the pace plays (paces 3 and 4 are keyed faster than `f` but show its sections).
+PACES = [
+    {"name": "slow", "key": "s", "body": rgb("#2EE6DC"), "shade": rgb("#10B4D8"), "shine": rgb("#C4FFF6"), "feet": ORANGE, "tongue": PINK},
+    {"name": "normal", "key": "n", "body": SKY, "shade": DEEP, "shine": PALE, "feet": ORANGE, "tongue": PINK},
+    {"name": "fast", "key": "f", "body": rgb("#A478FF"), "shade": rgb("#6C40FF"), "shine": rgb("#E0D0FF"), "feet": ORANGE, "tongue": PINK},
+    {"name": "faster", "key": "f", "body": rgb("#FF5AE0"), "shade": rgb("#C038F0"), "shine": rgb("#FFD0F8"), "feet": ORANGE, "tongue": GLOW},
+    {"name": "fastest", "key": "f", "body": rgb("#FFD83A"), "shade": ORANGE, "shine": rgb("#FFF8C8"), "feet": WHITE, "tongue": PINK},
+]
+BLUE_PACE = 1
+PACE_PARTS = ("body", "shade", "shine", "feet", "tongue")
+# What a pace's file holds: what the app plays while a word is keyed. The title and LEVEL UP are in morsel.anim only.
+PACE_SECTIONS = ("ready", "hold", "gap", "yum", "bad", "sing", "cheer")
+
+
+def pace_palette(pace):
+    """The colors a pace's file may use: Morsel's five, and everything that is not Morsel (the fuse stays blue)."""
+    return {PACES[pace][part] for part in PACE_PARTS} | {SKY, WHITE, PINK, GLOW, AMBER, VIOLET, GREEN, RED, ROSE}
+
+
+def dress(frame, pace):
+    """A frame of the blue Morsel in the colors of a pace: only px of the figure (x 0..17) change."""
+    look, blue = PACES[pace], PACES[BLUE_PACE]
+    swap = {blue[part]: look[part] for part in PACE_PARTS}
+    out = Bitmap(frame.width, frame.height)
+    for (x, y), color in frame.lit.items():
+        out.lit[(x, y)] = swap.get(color, color) if x < ART_W else color
+    return out
+
+
+def pace_sections(named, pace):
+    """The sections of a pace's file, from the blue ones: the same names, frames and order."""
+    key = PACES[pace]["key"]
+    wanted = tuple(f"{kind}_{key}" if kind in ("hold", "gap") else kind for kind in PACE_SECTIONS)
+    return [(name, [dress(frame, pace) for frame in part], loop, region) for name, part, loop, region in named if name.rstrip("0123456789") in wanted]
 
 # The body: first and last column of each row.
 BODY = {4: (5, 10), 5: (3, 12), 6: (2, 13), 7: (1, 14), 8: (1, 14), 9: (1, 14), 10: (1, 14), 11: (1, 14), 12: (2, 13), 13: (3, 12), 14: (5, 10)}
@@ -915,15 +961,40 @@ def mock_back(charts, figures, target, scale=4):
     board.save(target)
 
 
-def write_anim(named):
-    """Checks the frames of the animation, packs them into src/animations/morsel.anim and writes its sheets."""
+def paces_sheet(dressed, target):
+    """Morsel at every pace: a line each, eight moments of the figure as LEDs, and two whole displays."""
+    zoom, small = 7, 3
+    step = 20 * zoom + GUTTER
+    line_h = H * zoom + 22
+    board = Image.new("RGB", (8 * step + W * small + 8, len(PACES) * line_h), SHEET_GROUND)
+    strip = Image.new("RGB", (8 * 20 + 2 * (W + 2), len(PACES) * (H + 2)), SHEET_GROUND)
+    for pace, look in enumerate(PACES):
+        part, key = dressed[pace], look["key"]
+        lock = SPEEDS[look["name"] if look["name"] in SPEEDS else "fast"]["dash"] // FRAME_MS
+        hold = part[f"hold_{key}0"]
+        shown = [part["ready"][0], hold[1], hold[lock + 2], part[f"gap_{key}"][4], part["yum"][10], part["bad"][3], part["sing"][2], part["cheer"][3]]
+        colors = " ".join(hex_of(look[name]) for name in PACE_PARTS)
+        y = pace * line_h
+        caption(board, f"pace {pace} {look['name']}: body shade shine feet tongue {colors}", 2, y + 3)
+        for i, frame in enumerate(shown):
+            board.paste(tile(frame, zoom, (0, 0, 20, H), leds=True), (i * step, y + 14))
+            strip.paste(tile(frame, 1, (0, 0, 20, H)), (i * 20, pace * (H + 2) + 1))
+        screens = [play_screen(hold[lock + 2], "TOAST", 0, "", guide=True, pips=2), play_screen(part["cheer"][9], "TOAST", 0, done_all=True, pips=3)]
+        for i, screen in enumerate(screens):
+            board.paste(tile(screen, small), (8 * step + 4, y + 14 + i * (H * small + 6)))
+            strip.paste(tile(screen), (8 * 20 + i * (W + 2) + 1, pace * (H + 2) + 1))
+    board.save(target)
+    strip.resize((strip.width * 2, strip.height * 2), Image.NEAREST).save(target.with_name("paces-2x.png"))
+
+
+def write_anim(named, stem="morsel", palette=PALETTE, pace=BLUE_PACE):
+    """Checks the frames of an animation and packs them into src/animations/<stem>.anim."""
     first = named[0][1][0]
-    assert named[1][0] == "ready"
-    ready = named[1][1][0]
-    assert ready == calm() and first.width == W and first.height == H
+    ready = dict((name, part) for name, part, _, _ in named)["ready"][0]
+    assert ready == dress(calm(), pace) and first.width == W and first.height == H
     for name, part, loop, region in named:
         for i, frame in enumerate(part):
-            assert frame.colors() <= PALETTE, f"{name} frame {i}: a color outside the palette: {[hex_of(c) for c in frame.colors() - PALETTE]}"
+            assert frame.colors() <= palette, f"{stem} {name} frame {i}: a color outside the palette: {[hex_of(c) for c in frame.colors() - palette]}"
             assert all(region(x, y) for x, y in frame.lit), f"{name} frame {i} draws outside its region"
         if loop:
             # Loops close: going from the last frame to the first changes no more than any other step does.
@@ -936,7 +1007,7 @@ def write_anim(named):
     for name, part, _, _ in named:
         index.append((name, len(frames), len(frames) + len(part) - 1))
         frames += part
-    anim = APP / "src/animations/morsel.anim"
+    anim = APP / f"src/animations/{stem}.anim"
     size = encode_anim(frames, index, anim)
 
     # Read the file back: its header and its sections.
@@ -953,7 +1024,7 @@ def write_anim(named):
     assert found == [("default", 0, len(frames) - 1)] + index, found
 
     colors = set().union(*(frame.colors() for frame in frames))
-    print(f"src/animations/morsel.anim: {W}x{H}, {FPS} fps, {len(frames)} frames, {len(index)} sections, {len(colors)} colors, {size} bytes")
+    print(f"src/animations/{stem}.anim: {W}x{H}, {FPS} fps, {len(frames)} frames, {len(index)} sections, {len(colors)} colors, {size} bytes")
     print("  colors: " + " ".join(sorted(hex_of(color) for color in colors)))
     return anim, index
 
@@ -1024,6 +1095,37 @@ def main():
             print(f"  {row['name']:<8} frames {row['first']:>4}..{row['last']:<4} {row['frames']:>3} frames  {row['ms']:>4} ms  {'loop' if row['loop'] else 'one-shot'}")
     print(f"  hold_<s|n|f><0..{SLOTS - 1}>: {len(SPEEDS) * SLOTS} sections of {HOLD_FRAMES} frames; gap_<s|n|f>: {', '.join(str(n['gap'] // FRAME_MS) for n in SPEEDS.values())} frames")
 
+    # The other paces: the same frames in other colors, and only the sections a word needs.
+    blue, dressed, pace_rows = PACES[BLUE_PACE], {BLUE_PACE: part}, {}
+    assert all(dress(frame, BLUE_PACE) == frame for frames in part.values() for frame in frames)
+    for pace, look in enumerate(PACES):
+        if pace == BLUE_PACE:
+            continue
+        mine = {look[name] for name in PACE_PARTS}
+        # A pace's colors are its own: not the blue ones, not those of right and wrong, not another pace's body.
+        assert not {look["body"], look["shade"], look["shine"]} & {SKY, DEEP, PALE, GREEN, RED, ROSE, AMBER, VIOLET}
+        assert all(look["body"] != other["body"] for other in PACES if other is not look)
+        assert all(max(color[:3]) >= 0xD8 for color in mine), "a color too dark for the LEDs"
+        chosen = pace_sections(named, pace)
+        key = look["key"]
+        names = [name for name, _, _, _ in chosen]
+        assert {name.rstrip("0123456789").removesuffix(f"_{key}") for name in names} == set(PACE_SECTIONS) and len(names) == len(PACE_SECTIONS) - 1 + SLOTS
+        assert all(f"hold_{key}{slot}" in names for slot in range(SLOTS)) and f"gap_{key}" in names
+        for name, frames, _, _ in chosen:
+            for frame, was in zip(frames, part[name], strict=True):
+                # Nothing moved, nothing right of Morsel changed, and no blue is left on Morsel.
+                assert set(frame.lit) == set(was.lit)
+                assert all(frame.lit[at] == was.lit[at] for at in was.lit if at[0] >= ART_W)
+                assert not any(color in (SKY, DEEP, PALE) for at, color in frame.lit.items() if at[0] < ART_W)
+                # On Morsel each of the five blue colors became the pace's, and every other px is as it was.
+                swapped = {blue[name]: look[name] for name in PACE_PARTS}
+                assert all(frame.lit[at] == swapped.get(color, color) for at, color in was.lit.items() if at[0] < ART_W)
+        anim, index = write_anim(chosen, f"morsel_p{pace}", pace_palette(pace), pace)
+        written.append(anim)
+        pace_rows[pace] = section_rows(chosen, index)
+        dressed[pace] = {name: frames for name, frames, _, _ in chosen}
+    print("  paces: " + "; ".join(f"{pace} {look['name']} body {hex_of(look['body'])} shade {hex_of(look['shade'])} shine {hex_of(look['shine'])} feet {hex_of(look['feet'])} tongue {hex_of(look['tongue'])}" for pace, look in enumerate(PACES)))
+
     wide, narrow = (0, 0, W, H), (0, 0, 20, H)
     for name, frames, _, _ in named:
         if name.startswith("hold_") and name not in ("hold_s0", "hold_n3", "hold_f5"):
@@ -1062,6 +1164,12 @@ def main():
         "front": {"text_x": TEXT_X, "mark_y": MARK_Y, "mark_h": MARK_H, "dot_w": DOT_W, "dash_w": DASH_W, "mark_gap": MARK_GAP, "slots": SLOTS, "pip_x": PIP_X, "pip_w": PIP_W, "pip_h": PIP_H, "pip_ys": PIP_YS},
         "back": {"chart_y": CHART_Y, "cell_w": CELL_W, "cell_h": CELL_H, "columns": CHART_COLUMNS},
         "sections": rows,
+        "paces": [
+            {"pace": pace, "name": look["name"], "key": look["key"], "file": "animations/morsel.anim" if pace == BLUE_PACE else f"animations/morsel_p{pace}.anim"}
+            | {name: hex_of(look[name]) + "FF" for name in PACE_PARTS}
+            | {"sections": rows if pace == BLUE_PACE else pace_rows[pace]}
+            for pace, look in enumerate(PACES)
+        ],
     }
     target = HERE / "lessons.json"
     target.write_text(json.dumps(lessons, indent=1) + "\n")
@@ -1070,6 +1178,7 @@ def main():
 
     mock_front(part, SHEETS / "mock-front.png")
     mock_back(charts, figures, SHEETS / "mock-back.png")
+    paces_sheet(dressed, SHEETS / "paces.png")
     tile(picture, 16, leds=True).save(SHEETS / "icon.png")
 
     digest = hashlib.sha256()

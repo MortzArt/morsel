@@ -150,6 +150,20 @@ least one of the new letters. The tables are in section 12.
 - Level 10: a random word of any level.
 - Never the word that was just keyed.
 
+### Level 10 speeds up
+
+Level 10 has five speed steps ("paces"): Slow, Normal and Fast as above, then dash at 160 ms with a 480 ms gap, then
+dash at 130 ms with a 400 ms gap (both with Fast's `hold_f*` and `gap_f` sections: the JS clock judges, the animation
+is a guide). Level 10 starts at the speed of the settings. Every 10 clean words in a row it goes one step faster: a
+`FASTER` screen for 2 s (`sing`, `SPEED n` in tiny amber; back: `back_cheer`, `FASTER!`, `SPEED n OF 5`, the new dash
+time), `level.snd` and the gold LED. A word that isn't clean (a miss, a hint, a skip) goes one step back, never below
+the settings. The pips show the way to the next step, one for every 2 clean words; all five at the top speed. The step
+is saved as `pace` (0..4). The mascot's colours follow the step: `morsel.anim` is Normal's blue, `morsel_p<i>.anim`
+the others.
+
+The sidetone lasts at least 90 ms from when it really started, so a quick tap is always heard (a play takes about
+33 ms to start; a stop sent at once would cut it to nothing).
+
 ### The guide (the code shown on the display)
 
 Each letter has a count `known`, 0 to 3.
@@ -329,6 +343,27 @@ Each has one channel near full, because a dark color is as good as off on the LE
 
 The animation uses exactly the twelve colors above it is listed for; `make_art.py` asserts it.
 
+### Morsel's color is the pace
+
+The app has five speed steps ("paces", defined in `src/main.ts`): 0 slow, 1 normal and 2 fast are the three speeds
+of the settings; 3 and 4 are earned on level 10. Morsel is a different color at each, hotter as it gets faster:
+ice, water, electric, hot, gold. The hues go from turquoise to yellow the long way round, past violet and pink,
+so none is near the red of a wrong letter or the green of a right one.
+
+| Pace | Sections it plays | File | Body (use as accent) | Shade, lamp off | Shine, aerial | Feet | Tongue, cheek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 slow | `hold_s*`, `gap_s` | `animations/morsel_p0.anim` | `#2EE6DCFF` turquoise | `#10B4D8FF` | `#C4FFF6FF` | `#FF9A1EFF` | `#FF4D6AFF` |
+| 1 normal | `hold_n*`, `gap_n` | `animations/morsel.anim` | `#35B8FFFF` blue | `#1E78FFFF` | `#A8E8FFFF` | `#FF9A1EFF` | `#FF4D6AFF` |
+| 2 fast | `hold_f*`, `gap_f` | `animations/morsel_p2.anim` | `#A478FFFF` violet | `#6C40FFFF` | `#E0D0FFFF` | `#FF9A1EFF` | `#FF4D6AFF` |
+| 3 | `hold_f*`, `gap_f` | `animations/morsel_p3.anim` | `#FF5AE0FF` pink | `#C038F0FF` | `#FFD0F8FF` | `#FF9A1EFF` | `#FFE27AFF` |
+| 4 | `hold_f*`, `gap_f` | `animations/morsel_p4.anim` | `#FFD83AFF` yellow | `#FF9A1EFF` | `#FFF8C8FF` | `#FFFFFFFF` | `#FF4D6AFF` |
+
+Only Morsel changes (the px in x 0..17 that were one of the five blue-Morsel colors). The marks, the forming
+mark, the fuse (still `#35B8FFFF`), the crumbs, the tape, the sparkles, the lamp's light and the whole red look of
+`bad` are the same at every pace, so a miss reads the same whatever the speed. On the pink Morsel the tongue is
+yellow, because the usual pink would not show; on the yellow one the feet are white, because its shade is the
+orange of the feet.
+
 ## 9. The animation: `src/animations/morsel.anim`
 
 72x16, 25 fps, 1296 frames, 28 sections, about 48 KB. Morsel has x 0..17 in every frame. Every one-shot ends on
@@ -349,6 +384,18 @@ the first frame of `ready`, so `ready` can follow without a jump; Morsel's body 
 
 The frame numbers of every section are in section 12.
 
+### The files of the other paces
+
+`morsel_p0.anim`, `morsel_p2.anim`, `morsel_p3.anim` and `morsel_p4.anim` hold the same frames as `morsel.anim` in
+the colors of their pace (section 8), under the same section names and with the same timing, but only the sections
+a word needs, in this order: `ready`, `hold_<key>0`..`hold_<key>5`, `gap_<key>`, `yum`, `bad`, `sing`, `cheer`,
+where `<key>` is `s` for pace 0 and `f` for paces 2, 3 and 4. Each is 12 sections and about 20 KB (499 frames for
+pace 0, 484 for the others). Their frame numbers are in `tools/lessons.json` under `paces`.
+
+`idle` (the title) and `levelup` are in `morsel.anim` only, where Morsel is blue. A level can be finished at pace 0
+or 2 (levels 1 to 9 use the speed of the settings), so there Morsel is blue for the 2.4 s of LEVEL UP and on the
+title. To change that, add the names to `PACE_SECTIONS` in `make_art.py` (`levelup` adds about 7 KB to a file).
+
 How the forming mark and the display agree: the hold frame is drawn one redraw late, and so is the release frame
 that replaces it, so the animation is on the display for about as long as the button was down. What it shows
 when it is replaced is what the hold was. A person who waits for the white flash before letting go has always
@@ -358,6 +405,7 @@ made a dash.
 
 | File | Size | What |
 | --- | --- | --- |
+| `src/animations/morsel_p0.anim`, `_p2`, `_p3`, `_p4` | 72x16, about 20 KB each | Morsel in the colors of the other paces (section 9) |
 | `src/images/back_chart_1.png` .. `back_chart_10.png` | 136x66, gray + alpha | the chart of each level; in 10 every letter is equally bright |
 | `src/images/back_title.png` | 54x48, gray + alpha | Morsel, mouth ajar, lamp lit |
 | `src/images/back_cheer.png` | 54x48, gray + alpha | Morsel in a hop, mouth wide, sparkles |
