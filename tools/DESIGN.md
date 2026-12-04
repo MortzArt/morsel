@@ -11,6 +11,20 @@ screen described here.
 
 ## 1. What the design is built around
 
+> **Changed after testing on a real BUSY Bar (firmware 1.5.1).** There every app call (a draw, a sound's play or
+> stop) takes 100-330 ms and blocks the app's JS meanwhile, so Start's events wait: a 100 ms tap reached the app
+> as a 190-240 ms press, and the growing mark of the `hold_*` sections ran on past a quick tap, so it looked like a
+> dash. So the app now:
+>
+> - judges a mark by the firmware's own events: a `long` (about 300 ms into a press, timed by the firmware) makes
+>   it a dash, a release without one a dot. The dash point is therefore about 300 ms at every speed; the speeds
+>   still set the letter gap and the hint unit (the `dash` column of section 3 is no longer used);
+> - shows nothing that grows: on press the `ready` section plays and the code draws an amber dot in the mark's
+>   slot, which it turns into a white dash when `long` comes. The `hold_*` sections are no longer played;
+> - counts the sidetone's shortest length from when it was asked for.
+>
+> The rest of this file is the original design.
+
 - A tap lasts about 100 ms and a JS redraw about 285 ms, so nothing that happens *during* a press can be drawn by
   JS. All motion while keying is in `morsel.anim`: the code only says which section plays.
 - **The JS clock is the judge.** A mark is a dot or a dash by `release - press` in `Date.now()` and nothing else.

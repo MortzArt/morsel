@@ -121,7 +121,6 @@ let bag: string[] = [];
 let anim = { section: "idle", loop: true, n: 0, path: "animations/morsel.anim" };
 
 let startDown = false;
-let pressAt = 0;
 let upAt = 0;
 /** The release belongs to a press that was ignored (or ended a hold that was too long). */
 let ignoreRelease = false;
@@ -163,11 +162,14 @@ function queue(what: string, call: () => Promise<unknown>) {
 }
 /** The sidetone is playing: it's the only sound that is stopped. A stop with nothing playing fails. */
 let toneOn = false;
-/** When the bar started the sidetone (its play call answered). */
-let toneStartedAt = 0;
+/** The firmware said the press being keyed is long: it is a dash. */
+let heldLong = false;
+/** When the sidetone was asked for. */
+let toneAskedAt = 0;
 /**
  * The shortest sidetone. A play takes about 33 ms to start, so a quick tap stopped at once would sound for a few ms,
- * or not at all: each tone lasts at least this long from the moment it really started.
+ * or not at all: each tone lasts at least this long from when it was asked for (the stop also waits for the play
+ * call to answer, so on a BUSY Bar, where that takes 100-330 ms, it is longer).
  */
 const MIN_TONE_MS = 90;
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -176,16 +178,17 @@ function play(name: string) {
   if (!settings.sound) return;
   const tone = name === "key";
   toneOn = tone;
+  if (tone) toneAskedAt = Date.now();
   queue(`sound ${name}`, async () => {
     await device.AudioPlay({ application_name: APP, path: `sounds/${name}.snd` });
-    if (tone) toneStartedAt = Date.now();
   });
 }
 function stopSound() {
   if (!toneOn) return;
   toneOn = false;
   queue("stop", async () => {
-    const wait = toneStartedAt + MIN_TONE_MS - Date.now();
+    // From when it was asked for: on a BUSY Bar the play call alone can take 300 ms, and the tone has been on for most of it.
+    const wait = toneAskedAt + MIN_TONE_MS - Date.now();
     if (wait > 0) await sleep(wait);
     await device.AudioStop();
   });
@@ -243,6 +246,14 @@ function marks(): Element[] {
   }
   const shown = guideOn() ? c.length : typed.length;
   for (let i = 0; i < shown; i++) out.push(mark(i, markX(c, i), c[i]!, i < typed.length ? C.keyed : C.guide));
+  if (phase === "hold" && !tooLong && typed.length < c.length) {
+    // The mark being keyed, in place of its guide (same id).
+    const i = typed.length;
+    const m = heldLong ? "-" : ".";
+    const forming = mark(i, markX(typed + m, i), m, heldLong ? C.white : C.keyed);
+    if (i < out.length) out[i] = forming;
+    else out.push(forming);
+  }
   return out;
 }
 
@@ -302,7 +313,7 @@ function back(): Element[] {
       pic("back_cheer"),
       t("b_t1", "FASTER!", "bold", C.bright, 62, 12),
       t("b_t2", `${paceName(pace())} OF ${PACES.length}`, "small", C.plain, 62, 30),
-      t("b_t3", `DASH: HOLD ${(speed().dash / 1000).toFixed(2)} S`, "small", C.bright, 62, 44),
+      t("b_t3", `PAUSE: ${(speed().gap / 1000).toFixed(2)} S`, "small", C.bright, 62, 44),
     ];
   if (mode === "levelup")
     return [
@@ -419,23 +430,20 @@ function press() {
     miss(typed, -1);
     return;
   }
-  pressAt = Date.now();
   tooLong = false;
+  heldLong = false;
   play("key");
   phase = "hold";
-  setAnim(`hold_${speed().key}${slotOf(c, typed.length)}`);
+  // Nothing that grows: on a BUSY Bar a draw takes 100-330 ms, so a growing mark runs on past a quick tap and looks
+  // like a dash. A dot shows now; it becomes a dash when the firmware says the press is long.
+  if (anim.section !== "ready") setAnim("ready", true);
   render();
   holdTimer = setTimeout(() => {
     holdTimer = undefined;
     tooLong = true;
     stopSound();
+    render(); // the forming dash goes: a hold this long is no mark
   }, HOLD_MAX_MS);
-}
-
-function slotOf(c: string, i: number): number {
-  let slot = 0;
-  for (let k = 0; k < i; k++) slot += c[k] === "-" ? 2 : 1;
-  return Math.min(5, slot);
 }
 
 function release() {
@@ -460,8 +468,9 @@ function release() {
     return;
   }
   stopSound();
-  const held = upAt - pressAt;
-  const m = held >= speed().dash ? "-" : ".";
+  // The firmware's verdict, not this clock: while the app is busy with a draw its events wait, so a quick tap comes
+  // in late and measures long. The firmware's "long" comes about 300 ms into a press, timed by the firmware.
+  const m = heldLong ? "-" : ".";
   const c = code();
   if (m !== c[typed.length]) {
     miss(typed + m, typed.length);
@@ -734,6 +743,10 @@ function main() {
     if (key === "start") {
       if (action === "press") press();
       else if (action === "release") release();
+      else if (action === "long" && mode === "play" && phase === "hold" && !tooLong) {
+        heldLong = true;
+        render();
+      }
       return;
     }
     // Holding Back is the firmware's own: it closes the app before a "long" arrives. The app opens on the title.

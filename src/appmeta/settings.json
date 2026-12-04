@@ -5,12 +5,12 @@
     "speed": {
       "type": "enum",
       "label": "Keying speed",
-      "description": "How long to hold Start for a dash, and how long a pause ends a letter. Level 10 starts here and gets faster every 10 clean words in a row.",
+      "description": "How long a pause ends a letter, and how fast hints are played. A dash is a hold of about 0.3 s at every speed. Level 10 starts here and gets faster every 10 clean words in a row.",
       "default": "normal",
       "options": [
-        { "value": "slow", "label": "Slow (dash: hold 0.4 s)" },
-        { "value": "normal", "label": "Normal (0.3 s)" },
-        { "value": "fast", "label": "Fast (0.2 s)" }
+        { "value": "slow", "label": "Slow (letter ends after 1.2 s)" },
+        { "value": "normal", "label": "Normal (0.9 s)" },
+        { "value": "fast", "label": "Fast (0.6 s)" }
       ]
     },
     "guide": {

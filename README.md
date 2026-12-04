@@ -24,7 +24,7 @@ While a letter's code is new to you, its dots and dashes are shown under the wor
 
 Change them in the BUSY Bar's local web interface.
 
-- **Keying speed**: How long to hold Start for a dash, and how long a pause ends a letter. Default: Normal (0.3 s).
+- **Keying speed**: How long a pause ends a letter, and how fast hints are played. A dash is a hold of about 0.3 s at every speed: the BUSY Bar's own long press. Default: Normal (0.9 s).
 - **Show the code**: Show the dots and dashes of the letter to key. Default: While learning.
 - **Sound**: The key's tone, the hints and the effects. Default: on.
 - **All levels unlocked**: Let the wheel choose any of the ten levels. Default: off.
