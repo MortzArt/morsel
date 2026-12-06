@@ -4,12 +4,12 @@
 
 Learn Morse code one small bite at a time. Morsel shows a short word and you key it with the Start button: tap for a dot, hold for a dash. Morsel, a hungry chomper, eats every letter you get right.
 
-<img src="screenshots/front-1@8x.png" width="576" alt="Morsel, the front display">
-<img src="screenshots/front-2@8x.png" width="576" alt="Morsel, the front display">
-<img src="screenshots/front-3@8x.png" width="576" alt="Morsel, the front display">
-<img src="screenshots/front-4@8x.png" width="576" alt="Morsel, the front display">
-<img src="screenshots/back-1@8x.png" width="480" alt="Morsel, the back display">
-<img src="screenshots/back-2@8x.png" width="480" alt="Morsel, the back display">
+<img src="screenshots/front-1@8x.png" width="576" alt="Morsel on a BUSY Bar: keying NOSE, the code of N under the word">
+<img src="screenshots/front-2@8x.png" width="576" alt="Morsel on a BUSY Bar: the next word, TEA">
+<img src="screenshots/front-3@8x.png" width="576" alt="Morsel on a BUSY Bar: the title, level 2">
+<img src="screenshots/back-1@4x.png" width="480" alt="Morsel on a BUSY Bar, the back display: the Morse chart, and what you sent">
+<img src="screenshots/back-2@4x.png" width="480" alt="Morsel on a BUSY Bar, the back display: the Morse chart of the letters you know">
+<img src="screenshots/back-3@4x.png" width="480" alt="Morsel on a BUSY Bar, the back display: level, words and best streak">
 
 ## How to use
 
